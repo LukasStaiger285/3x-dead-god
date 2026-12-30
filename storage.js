@@ -176,7 +176,7 @@ function importProposal(data){
 function importSave(data){
   try{
     const {next,target}=importProposal(data);
-    state=next;file=target;
+    state=next;file=target;choice=0;
     save('Backup ergänzt',{type:'import',title:'Backup ergänzt'});render();msg('Fortschritt ergänzt. Bestehende Einträge bleiben erhalten.');
   }catch(e){msg('Import fehlgeschlagen. '+e.message)}
 }

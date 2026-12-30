@@ -98,7 +98,9 @@ function timeLeft(index){
 }
 
 // `every` returns all rows in planner order instead of the five suggestions. The task list sorts by it.
-function recommend(slot,d,selected,mode='auto',every=false,players=null){
+// Whether a run serves the chosen focus. The start card only names a focus its run serves.
+const fitsFocus=(r,mode)=>mode==='auto'||mode==='marks'&&r.missing.length>0||mode==='power'&&!!(r.power||r.mode==='Challenge'&&r.score>45)||mode==='greed'&&r.mode.startsWith('Greed');
+function recommend(slot,d,selected,mode='auto',every=false,players=null,budget=0){
   const totals=links.counts(slot,d),rows=[],has=n=>d.has(asKey(n)),cnt=k=>totals[k]||0;
   if(has(637))return [];
   const heart=has(34)?11:has(32)?10:cnt('heart');
@@ -268,10 +270,13 @@ function recommend(slot,d,selected,mode='auto',every=false,players=null){
     if(!left&&!item&&has('allsecrets'))add({key:'s637',title:'Dead God bestätigen',mode:'Abschluss',why:'Alle anderen Secrets und die Collection sind vollständig. Secret #637 im Spiel prüfen und bestätigen.',score:1});
   }
   const sorted=rows.sort((a,b)=>b.score-a.score);
-  const preferred=sorted.filter(r=> mode==='auto'||mode==='short'&&r.t&&r.t<=25||mode==='marks'&&r.missing.length||mode==='power'&&(r.power||r.mode==='Challenge'&&r.score>45)||mode==='greed'&&r.mode.startsWith('Greed'));
+  const preferred=sorted.filter(r=>fitsFocus(r,mode));
   if(every)return [...new Set([...preferred,...sorted])];
+  // A time budget is a hard limit. If no run fits, the shortest come first and the start card says so.
+  const order=[...preferred,...sorted],fits=budget?order.filter(r=>r.t&&r.t<=budget):order;
+  const pool=fits.length?fits:[...sorted.filter(r=>r.t).sort((a,b)=>a.t-b.t),...sorted.filter(r=>!r.t)];
   const unique=new Set(),out=[];
-  for(const row of [...preferred,...sorted]){
+  for(const row of pool){
     const id=row.c||row.key;
     if(unique.has(id)&&(!selected||out.some(r=>r.title===row.title)))continue;
     unique.add(id);out.push(row);if(out.length===5)break;

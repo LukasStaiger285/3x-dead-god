@@ -1,4 +1,4 @@
-let logging=null,preferredChar='',noticeTimer,plans=[],choice=0,preference='auto',onlyReady=false,taintedGrid=false;
+let logging=null,preferredChar='',noticeTimer,plans=[],choice=0,preference='auto',budget=0,onlyReady=false,taintedGrid=false;
 function msg(t,canUndo=false){
   $('notice').textContent=t;clearTimeout(noticeTimer);
   if(canUndo&&historySteps.length){
@@ -79,14 +79,20 @@ function runBenefits(r,d){
     (steps?'<div class="path-route" role="group" aria-label="Route">'+steps+'</div>':'')+
     (gains.length?'<strong>'+icon('star')+'Run-Ziele</strong><span>'+escapeHTML(gains.join(' · '))+'</span>':'')+'</div>';
 }
+const BUDGETS=[20,30,45,60];
+// How much time the player has right now. It is not saved and changes no progress.
+function budgetHTML(){
+  return '<div class="budget" role="group" aria-label="Wie viel Zeit hast du?"><span>Minuten</span>'+[0,...BUDGETS].map(m=>'<button data-budget="'+m+'" aria-pressed="'+(budget===m)+'"'+(m?' aria-label="'+m+' Minuten"':'')+'>'+(m||'egal')+'</button>').join('')+
+    (budget&&!(plans[0].t&&plans[0].t<=budget)?'<p role="status">'+(plans[0].t?'Nichts passt in '+budget+' Min. Der kürzeste Run dauert ca. '+plans[0].t+' Min.':'Für diese Ziele gibt es keine Zeitschätzung.')+'</p>':'')+'</div>';
+}
 function renderNext(d){
-  plans=recommend(f(),d,preferredChar||null,preference);
-  if(!plans.length&&preferredChar){preferredChar='';plans=recommend(f(),d,null,preference)}
+  plans=recommend(f(),d,preferredChar||null,preference,false,null,budget);
+  if(!plans.length&&preferredChar){preferredChar='';plans=recommend(f(),d,null,preference,false,null,budget)}
   choice=Math.min(choice,Math.max(0,plans.length-1));
   const r=plans[choice],timer=loadTimer(),startable=r?.base&&!timer;
-  $('plans').innerHTML=timerHTML(timer)+'<article class="scene"><div class="scene-inner"><div class="eyebrow">'+icon('focus')+(r?'Nächster Run'+(preferredChar?' · '+escapeHTML(charName(preferredChar)):preference!=='auto'?' · '+({power:'Power-Unlocks',short:'Kurz',marks:'Marks',greed:'Greed'})[preference]:''):'File abgeschlossen')+'</div>'+
+  $('plans').innerHTML=timerHTML(timer)+'<article class="scene"><div class="scene-inner"><div class="eyebrow">'+icon('focus')+(r?'Nächster Run'+(preferredChar?' · '+escapeHTML(charName(preferredChar)):preference!=='auto'&&fitsFocus(r,preference)?' · '+({power:'Power-Unlocks',marks:'Marks',greed:'Greed'})[preference]:''):'File abgeschlossen')+'</div>'+
     (r?'<h2>'+escapeHTML(r.title)+'</h2><div class="route-tags">'+[escapeHTML(r.mode),r.t?icon('time')+'ca. '+r.t+' Min.':'',r.missing.length?icon('marks')+r.missing.length+' offene Mark'+(r.missing.length===1?'':'s'):'',r.inPlan?icon('routes')+'Noch '+r.plan.runs.length+' Run'+(r.plan.runs.length===1?'':'s')+' für diese Figur':''].filter(Boolean).map(s=>'<span>'+s+'</span>').join('')+'</div><p>'+escapeHTML(r.why)+'</p>'+
-    '<div class="actions">'+(startable?'<button class="cta" data-action="startRun">'+icon('time')+'Run starten</button>':'')+(sameRun(timer,r)?'':'<button '+(startable||timer?'':'class="cta" ')+'data-action="log">'+icon('plus')+(r.c||r.mode==='Challenge'?'Run eintragen':'Ziel erfassen')+'</button>')+'<button data-action="routes">'+icon('routes')+'Routen & Fokus</button></div>':
+    '<div class="actions">'+(startable?'<button class="cta" data-action="startRun">'+icon('time')+'Run starten</button>':'')+(sameRun(timer,r)?'':'<button '+(startable||timer?'':'class="cta" ')+'data-action="log">'+icon('plus')+(r.c||r.mode==='Challenge'?'Run eintragen':'Ziel erfassen')+'</button>')+'<button data-action="routes">'+icon('routes')+'Routen & Fokus</button></div>'+budgetHTML():
     '<h2>Dead God · File '+(file+1)+'</h2><p>'+(state.files.every(x=>derived(x).done.has('s637'))?'Infinity% erreicht. Sichere alle drei Files als Backup.':'Wähle oben dein nächstes File.')+'</p><button class="cta" data-action="download">Backup sichern</button>')+'</div></article>'+
     (r?runBenefits(r,d):'');
   renderRail(d);
@@ -168,7 +174,7 @@ function planHTML(r){
 }
 function routes(){
   const r=plans[choice];if(!r)return;
-  modal('Routen & Fokus','<label class="pickchar">Charakter<select id="pickchar">'+charOptions(preferredChar,true)+'</select></label><div class="modes">'+[['auto','Automatisch'],['short','Bis 25 Min.'],['power','Power-Unlocks'],['marks','Hard-Marks'],['greed','Greed']].map(([k,t])=>'<button data-pref="'+k+'" aria-pressed="'+(preference===k)+'">'+t+'</button>').join('')+'</div>'+
+  modal('Routen & Fokus','<label class="pickchar">Charakter<select id="pickchar">'+charOptions(preferredChar,true)+'</select></label><div class="modes">'+[['auto','Automatisch'],['power','Power-Unlocks'],['marks','Hard-Marks'],['greed','Greed']].map(([k,t])=>'<button data-pref="'+k+'" aria-pressed="'+(preference===k)+'">'+t+'</button>').join('')+'</div>'+
     '<p class="muted">Fokus bevorzugt passende Runs, sofern verfügbar. Zeiten und Reihenfolge sind Schätzungen nach offenen Zielen, Risiko und Aufwand. Deine eingetragenen Versuche und Zeiten fließen ein.</p>'+
     '<div class="path">'+escapeHTML(r.goals.map(bossName).join(' → ')||r.title)+'</div>'+
     (r.own?'<p class="muted">Deine Versuche auf dieser Route · '+r.own.ok+' von '+r.own.n+' geschafft'+(r.own.min?' · im Schnitt '+r.own.min+' Min.':'')+'</p>':'')+(r.rationale?'<p><b>Warum jetzt?</b> '+escapeHTML(r.rationale)+'</p>':'')+'<p>'+escapeHTML(r.why)+'</p><p>'+escapeHTML(r.extra||'')+'</p>'+
@@ -207,8 +213,8 @@ function foldRun(title,html,open=false){
   return html?'<details class="runFold" '+(open?'open':'')+'><summary>'+title+'<span></span></summary><div class="ticks">'+html+'</div></details>':'';
 }
 function afterRun(slot,d){
-  const next=recommend(slot,d,preferredChar||null,preference)[0]||
-    (preferredChar&&recommend(slot,d,null,preference)[0]);
+  const next=recommend(slot,d,preferredChar||null,preference,false,null,budget)[0]||
+    (preferredChar&&recommend(slot,d,null,preference,false,null,budget)[0]);
   const reward=next&&(next.mode==='Challenge'||next.power||next.mode==='Greed'&&next.c==='azazel'&&!d.has('s199'))?next.perks[0]:'';
   const title=next?next.title+(reward?' · '+reward:''):'Dead God · File '+(file+1);
   return '<div class="afterRun">'+icon('routes')+'<span><small>Danach</small> '+escapeHTML(title)+'</span></div>';
@@ -463,6 +469,7 @@ function control(btn){
   if(ds.file!==undefined){preferredChar='';character='isaac';taintedGrid=false;msg('')}
   if(btn.id==='undo'||ds.action==='undo'){choice=0;undo()}
   else if(ds.pickitem||ds.unpick)editPicked(ds.pickitem||ds.unpick,!!ds.pickitem)
+  else if(ds.budget!==undefined){budget=+ds.budget;choice=0;render()}
   else if(ds.pref){preference=ds.pref;if(preference==='auto')preferredChar='';choice=0;render();routes()}
   else if(ds.pick){choice=+ds.pick;render();routes()}
   else if(ds.grid){taintedGrid=ds.grid==='1';render()}
@@ -559,3 +566,6 @@ window.addEventListener('storage',e=>{
     $('modal').close();render();msg('Fortschritt aus einem anderen Tab aktualisiert.');
   }catch{saveBlocked=true;storageOK=false;render()}
 });
+
+// Offline copy for the installed app. It needs a web address; opened as a file there is none.
+if(typeof navigator!=='undefined'&&navigator.serviceWorker&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});

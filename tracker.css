@@ -55,6 +55,9 @@ small,.metric small{font-size:.875rem;font-weight:450;color:var(--quiet)}
 .eyebrow{font-size:.82rem;color:#c5a6ff;text-transform:uppercase;letter-spacing:.115em;font-weight:750;gap:7px}
 .scene h2{font-size:clamp(1.7rem,2.7vw,2.38rem);margin:.3em 0;letter-spacing:-.04em;line-height:1.14;text-wrap:balance}
 .scene p{color:#d8d2ea;line-height:1.46;font-size:1rem;margin:11px 0 18px;max-width:50ch}
+.budget{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px;font-size:.82rem;color:var(--quiet)}
+.budget button{min-height:34px;min-width:38px;padding:0 9px;font-size:.84rem;background:#191822}
+.budget p{flex-basis:100%;margin:4px 0 0}
 .route-tags{gap:14px;flex-wrap:wrap;font-size:.875rem;font-weight:600;color:#d9ceef}
 .route-tags span{gap:5px}
 .route-tags span:first-child{background:#433360;color:#dcc8ff;padding:2px 9px;border-radius:5px}
