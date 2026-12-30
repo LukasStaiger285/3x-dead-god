@@ -85,6 +85,29 @@ function budgetHTML(){
   return '<div class="budget" role="group" aria-label="Wie viel Zeit hast du?"><span>Minuten</span>'+[0,...BUDGETS].map(m=>'<button data-budget="'+m+'" aria-pressed="'+(budget===m)+'"'+(m?' aria-label="'+m+' Minuten"':'')+'>'+(m||'egal')+'</button>').join('')+
     (budget&&!(plans[0].t&&plans[0].t<=budget)?'<p role="status">'+(plans[0].t?'Nichts passt in '+budget+' Min. Der kürzeste Run dauert ca. '+plans[0].t+' Min.':'Für diese Ziele gibt es keine Zeitschätzung.')+'</p>':'')+'</div>';
 }
+// An untouched File: nothing checked, counted or played.
+const blank=slot=>!slot.done.length&&!Object.values(slot.c).some(Boolean)&&!slot.daily.length&&!(slot.attempts||[]).length;
+const SETUP=[['s641','Mom besiegt'],['s34','It Lives! (11× Heart)'],['s57','Polaroid (5× Isaac)'],['s78','Negative (5× Satan)'],['baby1','??? besiegt'],['lamb1','The Lamb besiegt'],
+  ['s340','Mega Satan besiegt'],['s407','3× Hush'],['s635','Mother besiegt'],['beast1','The Beast besiegt']];
+// First entry for someone who has played a while: only what the planner needs to open the right routes.
+function openSetup(){
+  const tick=([k,t])=>'<label class="setupItem"><input type="checkbox" data-setup="'+k+'"><span>'+escapeHTML(t)+'</span></label>';
+  const chars=list=>list.map(([,name,id])=>tick(['s'+id,name])).join('');
+  modal('Stand einrichten · File '+(file+1),'<p class="runHint">Hake an, was auf diesem File schon geschafft ist. Hard-Marks trägst du danach unter „Hard-Marks“ nach.</p>'+
+    '<h3>Story</h3><div class="setupGrid">'+SETUP.map(tick).join('')+'</div>'+
+    '<h3>Freigeschaltete Charaktere</h3><div class="setupGrid">'+chars(CHARS.slice(1,17))+'</div>'+
+    '<details><summary>Tainted Charaktere</summary><div class="setupGrid">'+chars(CHARS.slice(17))+'</div></details>'+
+    '<div class="actions setupDone"><button class="cta" data-action="setupApply">Stand übernehmen</button></div>');
+}
+// Adds only, as one journal entry that can be replayed, so older entries stay removable.
+function applySetup(keys){
+  catchUp();
+  if(!keys.length){msg('Noch nichts angehakt.');return}
+  keys.forEach(k=>update(f(),k,true));
+  choice=0;$('modal').close();
+  save('Stand eingerichtet',{type:'setup',keys,title:'Stand eingerichtet · File '+(file+1)});
+  render();
+}
 function renderNext(d){
   plans=recommend(f(),d,preferredChar||null,preference,false,null,budget);
   if(!plans.length&&preferredChar){preferredChar='';plans=recommend(f(),d,null,preference,false,null,budget)}
@@ -92,7 +115,7 @@ function renderNext(d){
   const r=plans[choice],timer=loadTimer(),startable=r?.base&&!timer;
   $('plans').innerHTML=timerHTML(timer)+'<article class="scene"><div class="scene-inner"><div class="eyebrow">'+icon('focus')+(r?'Nächster Run'+(preferredChar?' · '+escapeHTML(charName(preferredChar)):preference!=='auto'&&fitsFocus(r,preference)?' · '+({power:'Power-Unlocks',marks:'Marks',greed:'Greed'})[preference]:''):'File abgeschlossen')+'</div>'+
     (r?'<h2>'+escapeHTML(r.title)+'</h2><div class="route-tags">'+[escapeHTML(r.mode),r.t?icon('time')+'ca. '+r.t+' Min.':'',r.missing.length?icon('marks')+r.missing.length+' offene Mark'+(r.missing.length===1?'':'s'):'',r.inPlan?icon('routes')+'Noch '+r.plan.runs.length+' Run'+(r.plan.runs.length===1?'':'s')+' für diese Figur':''].filter(Boolean).map(s=>'<span>'+s+'</span>').join('')+'</div><p>'+escapeHTML(r.why)+'</p>'+
-    '<div class="actions">'+(startable?'<button class="cta" data-action="startRun">'+icon('time')+'Run starten</button>':'')+(sameRun(timer,r)?'':'<button '+(startable||timer?'':'class="cta" ')+'data-action="log">'+icon('plus')+(r.c||r.mode==='Challenge'?'Run eintragen':'Ziel erfassen')+'</button>')+'<button data-action="routes">'+icon('routes')+'Routen & Fokus</button></div>'+budgetHTML():
+    '<div class="actions">'+(startable?'<button class="cta" data-action="startRun">'+icon('time')+'Run starten</button>':'')+(sameRun(timer,r)?'':'<button '+(startable||timer?'':'class="cta" ')+'data-action="log">'+icon('plus')+(r.c||r.mode==='Challenge'?'Run eintragen':'Ziel erfassen')+'</button>')+'<button data-action="routes">'+icon('routes')+'Routen & Fokus</button></div>'+budgetHTML()+(blank(f())?'<button class="setupStart" data-action="setup">'+icon('edit')+'Schon länger dabei? Stand einrichten</button>':''):
     '<h2>Dead God · File '+(file+1)+'</h2><p>'+(state.files.every(x=>derived(x).done.has('s637'))?'Infinity% erreicht. Sichere alle drei Files als Backup.':'Wähle oben dein nächstes File.')+'</p><button class="cta" data-action="download">Backup sichern</button>')+'</div></article>'+
     (r?runBenefits(r,d):'');
   renderRail(d);
@@ -370,8 +393,8 @@ function saveRun(){
   const title=runTitle(run),timed=runDraft.timed,was=derived(f());
   state.files[file]=out;selectCharacter(run.c);choice=0;$('modal').close();
   save(charName(run.c)+' · '+run.mode+(run.attempt&&!run.attempt.ok?' · Versuch':'')+' auf File '+(file+1)+' erfasst',{type:'run',run,title});
-  // The clock of this run is used up; one that was started for something else keeps running.
-  if(timed&&storageOK&&loadTimer()?.at===timed)setTimer(null);
+  // The clock of this run is used up, also if writing failed: the run is entered and must not be entered twice.
+  if(timed&&loadTimer()?.at===timed)setTimer(null);
   render();
   const now=derived(f()),added=kind=>[...now.done].filter(k=>kind.test(k)&&!was.done.has(k)).length;
   fx.reward(now.marks-was.marks,added(/^s\d+$/),added(/^i\d+$/));
@@ -489,6 +512,8 @@ function control(btn){
   else switch(ds.action){
     case 'custom':logRun({c:preferredChar||character||'isaac',mode:'Hard',goals:[]});break;
     case 'apply':saveRun();break;
+    case 'setup':openSetup();break;
+    case 'setupApply':applySetup(checkedValues('setup'));break;
     case 'journal':openJournal();break;
     case 'counter':openCounters();break;
     case 'saveCounts':{
@@ -556,16 +581,24 @@ document.addEventListener('keydown',e=>{
 });
 window.addEventListener('storage',e=>{
   if(e.key===backupKey()||e.key===timerKey()){render();return}
-  if(e.key===journalKey()){historySteps=loadJournal();render();return}
+  if(e.key===journalKey()){if(!unsaved)historySteps=loadJournal();render();return}
   if(e.key!==key)return;
-  if(!e.newValue){saveBlocked=true;storageOK=false;render();return}
-  try{
-    const remote=JSON.parse(e.newValue);
-    if(!remote.freshSlots2026){saveBlocked=true;storageOK=false;render();return}
-    state=normalize(remote);lastSaved=JSON.stringify(state);historySteps=loadJournal();choice=0;
-    $('modal').close();render();msg('Fortschritt aus einem anderen Tab aktualisiert.');
-  }catch{saveBlocked=true;storageOK=false;render()}
+  if(!takeOver()&&saveBlocked)render();
 });
+// Another tab saved: show its state and close dialogs, which still hold the old values.
+function takeOver(){
+  if(!catchUp())return false;
+  $('modal').close();render();msg('Stand aus einem anderen Tab übernommen. Bitte die Eingabe wiederholen.');
+  return true;
+}
+// An input on a tab that missed this is dropped, not applied to values it was not made for.
+function guardInput(e){
+  if(unsaved){retry();return}
+  if(takeOver()){e.stopImmediatePropagation();e.preventDefault()}
+}
+document.addEventListener('click',guardInput,true);
+document.addEventListener('change',guardInput,true);
+for(const type of ['pageshow','focus'])window.addEventListener(type,takeOver);
 
 // Offline copy for the installed app. It needs a web address; opened as a file there is none.
 if(typeof navigator!=='undefined'&&navigator.serviceWorker&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});

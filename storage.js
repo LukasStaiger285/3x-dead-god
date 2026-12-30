@@ -1,7 +1,36 @@
+// The stored text this tab knows about. Anything else on disk was written by another tab.
+let seenRaw=null,unsaved=false;
+// A write that failed is tried again with the next input, unless another tab has written since.
+function retry(){
+  try{
+    if((localStorage.getItem(key)??null)!==seenRaw)return;
+    localStorage.setItem(key,lastSaved);
+  }catch{return}
+  seenRaw=lastSaved;unsaved=false;storageOK=true;writeJournal();
+}
+function adopt(raw){
+  seenRaw=raw;
+  try{
+    const remote=JSON.parse(raw);
+    if(!remote?.freshSlots2026)throw Error();
+    state=normalize(remote);lastSaved=JSON.stringify(state);historySteps=loadJournal();choice=0;
+    return true;
+  }catch{saveBlocked=true;storageOK=false;return false}
+}
+// Run before anything changes the state: a tab can miss the other tab's storage event, for example
+// while it is frozen in the background, and would then overwrite that progress with its old copy.
+function catchUp(){
+  // Entries that could not be written exist only here: keep them.
+  if(saveBlocked||unsaved)return false;
+  let raw;
+  try{raw=localStorage.getItem(key)??null}catch{return false}
+  return raw!==seenRaw&&adopt(raw);
+}
 // Existing, private tracker. Keep the v1 key and the original File 1 payload.
 function loadState(){
   try{
-    const raw=localStorage.getItem(key);
+    const raw=localStorage.getItem(key)??null;
+    seenRaw=raw;
     if(raw){
       const old=JSON.parse(raw);
       const valid=normalize(old);
@@ -44,11 +73,13 @@ function persist(message,canUndo){
   const next=JSON.stringify(state);
   try{
     if(saveBlocked)throw Error();
-    localStorage.setItem(key,next);storageOK=true;
-  }catch{storageOK=false}
+    // Never write over a save this tab has not seen, for example after its own write had failed.
+    if((localStorage.getItem(key)??null)!==seenRaw)throw Error();
+    localStorage.setItem(key,next);storageOK=true;seenRaw=next;unsaved=false;
+  }catch{storageOK=false;unsaved=!saveBlocked}
   lastSaved=next;
   if(storageOK)writeJournal();
-  msg(storageOK?message:'Nur für diese Sitzung aktiv. Bitte Backup herunterladen.',canUndo);
+  msg(storageOK?message:'Eingetragen, aber noch nicht gespeichert. Nicht erneut eintragen, sondern ein Backup laden.',canUndo);
 }
 function save(message,op){
   if(JSON.stringify(state)===lastSaved&&op.type!=='remove')return;
@@ -88,6 +119,7 @@ function revertFile(slot,d){
 function replay(slot,op){
   if(op.type==='run')applyRun(slot,op.run);
   else if(op.type==='set')update(slot,op.key,op.on);
+  else if(op.type==='setup')for(const k of op.keys)update(slot,k,true);
   else if(op.type==='count')for(const [k,v] of op.values)setCounter(k,v,slot);
   else if(op.type==='bump')setCounter(op.k,(links.counts(slot)[op.k]||0)+1,slot);
   else if(op.type==='daily')applyDaily(slot,op.date,op.result);
@@ -175,6 +207,7 @@ function importProposal(data){
 }
 function importSave(data){
   try{
+    catchUp();
     const {next,target}=importProposal(data);
     state=next;file=target;choice=0;
     save('Backup ergänzt',{type:'import',title:'Backup ergänzt'});render();msg('Fortschritt ergänzt. Bestehende Einträge bleiben erhalten.');

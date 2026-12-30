@@ -58,6 +58,11 @@ small,.metric small{font-size:.875rem;font-weight:450;color:var(--quiet)}
 .budget{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px;font-size:.82rem;color:var(--quiet)}
 .budget button{min-height:34px;min-width:38px;padding:0 9px;font-size:.84rem;background:#191822}
 .budget p{flex-basis:100%;margin:4px 0 0}
+.setupDone{position:sticky;bottom:-8px;z-index:2;padding:10px 0;background:var(--panel);box-shadow:0 30px 0 var(--panel)}
+.setupDone button{flex:1}
+.setupStart{margin-top:12px;background:transparent;border-color:#694ea2;color:#e1d3ff}
+.setupGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin:8px 0 14px}
+.setupItem{display:flex;align-items:center;gap:9px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;font-size:.9rem}
 .route-tags{gap:14px;flex-wrap:wrap;font-size:.875rem;font-weight:600;color:#d9ceef}
 .route-tags span{gap:5px}
 .route-tags span:first-child{background:#433360;color:#dcc8ff;padding:2px 9px;border-radius:5px}
