@@ -24,11 +24,12 @@ const paths={
 };
 function icon(k){return '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="'+(paths[k]||paths.star)+'"/></svg>'}
 // Small route symbols, one per goal.
-const bossSprite={mom:'face',moms_heart:'heart',boss_rush:'hourglass',hush:'moon',isaac:'wings',blue_baby:'gem',satan:'flame',lamb:'horns',
+const bossSprite={mom:'door',moms_heart:'heart',boss_rush:'hourglass',hush:'moon',isaac:'wings',blue_baby:'gem',satan:'flame',lamb:'horns',
   mega_satan:'skull',delirium:'star',mother:'blade',beast:'crown',greed:'coin',ultra:'coin'};
 // The same symbols for the end boss a challenge names.
-const goalSprite={Mom:'face',Heart:'heart',Isaac:'wings',Satan:'flame','???':'gem','Mega Satan':'skull',Mother:'blade'};
+const goalSprite={Mom:'door',Heart:'heart',Isaac:'wings',Satan:'flame','???':'gem','Mega Satan':'skull',Mother:'blade'};
 const extraSprites={
+ door:['....xxxxx....','..xxbbbbbxx..','.xbbxxxxxbsx.','.xbxootooxsx.','.xbxootooxsx.','.xbxootooxsx.','.xbxootooxsx.','.xbxootogxsx.','.xbxootooxsx.','.xbxootooxsx.','.xbxootooxsx.','.xxxxxxxxxxx.'],
  hourglass:['..xxxxxxxxx..','..xgggggoox..','..xxxxxxxxx..','...xwwwwbx...','...xyyyyox...','....xyyox....','.....xyx.....','....xwybx....','...xwwywbx...','...xyyyyox...','..xxxxxxxxx..','..xgggggoox..','..xxxxxxxxx..'],
  moon:['.....xxxx....','...xxaaax....','..xaaavxx....','.xaaavx......','.xaavx.......','xaaavx.......','xaaavx.......','xaaavx.....x.','.xaavvx...xx.','.xvaavvxxxvx.','..xvvvvvvvx..','...xxvvvxx...','.....xxx.....'],
  flame:['......x......','.....xrx.....','.....xrrx....','....xrrrx.x..','..x.xrorrxrx.','.xrxrroorrrx.','.xrrrogoorrx.','xrrroggyorrrx','xrroggyyoorrx','xrrogywyyorrx','.xroywwyyorx.','..xogywwgox..','...xxxxxxx...'],
@@ -48,7 +49,7 @@ const sprites={
  gem:['.....xx.....','....xccx....','...xcwwux...','..xcwwwuux..','.xcwcccunux.','xcwcccunnnux','.xcwccunnux.','..xccunnux..','...xcunux...','....xaux....','.....xx.....'],
  star:['......x......','.....xgx.....','.....xyx.....','....xyggx....','xxxxyygggxxxx','xywwggggggoox','.xyggggggoox.','..xgggggoox..','...xggggox...','..xgggggoox..','..xggoxggox..','.xgoxx.xxgox.','.xxx.....xxx.'],
  book:['..xxxxxxxxxx.','.xavvvvvvvlx.','xvlllllllllx.','xvlvvvgvvvlx.','xvlvvgggvvlx.','xvlvvvgvvvlx.','xvlvvvgvvvlx.','xvlllllllllx.','xvxxxxxxxxxx.','xlxwwwwwwwbx.','xllbbbbbbbsx.','.xxxxxxxxxxx.'],
- face:['....xxxxx....','..xxpppppxx..','.xpwwppppprx.','xpppppppppprx','xpppppppppprx','xppxxpppxxprx','xppxxpppxxprx','xppccpppccprx','.xpccpxpccrx.','..xxrrrrrxx..','....xpppx....','...xpxxxpx...','...xx...xx...'],
+ person:['....xxxxx....','...xavvvlx...','..xawvvvvlx..','..xawvvvvlx..','..xavvvvvlx..','...xvvvvlx...','....xxxxx....','..xxavvvlxx..','.xawvvvvvvlx.','.xavvvvvvvlx.','.xvvvvvvvvlx.','.xxxxxxxxxxx.'],
  crown:['.....x.x.....','x...xgxgx...x','xgx.xgygx.xgx','xygxgggggxgyx','xyggggrggggox','.xyggrrrggox.','.xogggggggox.','..xooooooox..','..xygggggox..','..xxxxxxxxx..']
 };
 const palette={x:'0b0917',a:'e2c6ff',v:'ae80ff',l:'613c9e',w:'fffbea',b:'ddd5dc',s:'98879e',g:'ffbd37',o:'ce6820',y:'ffe783',t:'8c4026',r:'f04462',p:'ff99ac',d:'a82645',c:'70e1ef',u:'358fac',n:'32436a'};
