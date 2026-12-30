@@ -67,7 +67,8 @@ function dailyPlan(files,today){
   return {today,start,total,end:total?addDays(start,total-1):'',files:list,next:list.find(x=>x.need)||null};
 }
 
-const challengeMinutes=n=>[2,8,10,14,17,18,36].includes(n)?15:n===34?45:27;
+// A long end boss takes as long as the planner's own route to it (Chest, Chest + Mega Satan, Mother).
+const challengeMinutes=n=>[2,8,10,14,17,18,36].includes(n)?15:n===34?45:({'???':30,'Mega Satan':40,Mother:32})[goals[n]]||27;
 
 // Rough play time left on one File. Marks: per character the planner's cheapest set of runs, as if every
 // route were open already, a death meaning another try (minutes / success chance). Challenges use their

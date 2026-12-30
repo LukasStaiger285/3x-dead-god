@@ -142,7 +142,8 @@ footer{padding:18px 0;margin-top:24px;border-top:1px solid var(--line);color:var
 dialog{background:var(--panel);border:1px solid #4c4561;border-radius:18px;color:var(--ink);width:min(600px,95vw);max-height:90dvh;padding:23px;box-shadow:0 24px 80px #0008;overscroll-behavior:contain}
 dialog::backdrop{background:#080712bf;backdrop-filter:blur(4px)}
 body:has(dialog[open]){overflow:hidden}
-dialog .sidehead{padding-bottom:12px;border-bottom:1px solid var(--line)}
+dialog .sidehead{position:sticky;top:-23px;z-index:3;margin-top:-23px;padding:23px 0 12px;border-bottom:1px solid var(--line);background:var(--panel)}
+#modalTitle:focus{outline:none}
 dialog p,.guide p,#transfers p{color:#d2cfe0;line-height:1.6}
 dialog h3,#transfers h3{margin:20px 0 10px}
 dialog .modes{gap:6px}
@@ -242,6 +243,7 @@ th button .icon{width:14px;height:14px;color:var(--soft)}
   #counts .sidehead button:before{content:'Bearbeiten';color:var(--accent)}
   .group-title{padding:11px 13px;gap:6px}.group-title small{font-size:.8rem}
   dialog{padding:16px}
+  dialog .sidehead{top:-16px;margin-top:-16px;padding-top:16px}
 }
 @media(max-width:390px){.actions .icon{display:none}#quickSave span{display:none}.tick{font-size:.85rem;padding:7px}.dailyStats small{font-size:.76rem}#today>button{font-size:.79rem}}
 .pickchar{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:8px}

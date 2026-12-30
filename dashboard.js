@@ -181,7 +181,14 @@ function renderRail(d){
 function modal(title,content){
   $('modalTitle').textContent=title;
   $('modalBox').innerHTML=content;
-  if(!$('modal').open)$('modal').showModal();
+  if(!$('modal').open){
+    // iOS moves the page behind a dialog to make room for the keyboard: put it back on closing.
+    const y=window.scrollY;
+    $('modal').addEventListener('close',()=>window.scrollTo({top:y,behavior:'instant'}),{once:true});
+    $('modal').showModal();
+    // Safari rings the first button it focuses itself, so start on the heading.
+    $('modalTitle').focus?.({preventScroll:true});
+  }
   $('modal').scrollTop=0;
 }
 function charOptions(active,auto=false){
